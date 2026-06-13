@@ -1,0 +1,39 @@
+{
+  "common": {
+    "success": "Succès!",
+    "error": "Erreur",
+    "warning": "Avertissement",
+    "loading": "Chargement...",
+    "noPermission": "Vous n'avez pas la permission d'utiliser cette commande.",
+    "guildOnly": "Cette commande ne peut être utilisée que dans un serveur.",
+    "cooldown": "Veuillez attendre {{time}}s avant de réutiliser cette commande.",
+    "premiumRequired": "Cette commande nécessite Nexus Premium. Upgradez sur nexusbot.gg/premium"
+  },
+  "moderation": {
+    "banned": "{{user}} a été banni.",
+    "unbanned": "{{user}} a été débanni.",
+    "kicked": "{{user}} a été expulsé.",
+    "warned": "{{user}} a reçu un avertissement.",
+    "cannotBanOwner": "Vous ne pouvez pas bannir le propriétaire du serveur.",
+    "cannotBanSelf": "Vous ne pouvez pas vous bannir vous-même.",
+    "higherRole": "Vous ne pouvez pas modérer quelqu'un avec un rôle égal ou supérieur."
+  },
+  "economy": {
+    "insufficient": "Fonds insuffisants! Vous avez besoin de 🪙 {{needed}} mais vous avez 🪙 {{have}}.",
+    "dailyClaimed": "Récompense quotidienne réclamée! Vous avez obtenu 🪙 {{amount}}.",
+    "dailyCooldown": "Revenez dans {{time}} pour votre récompense quotidienne."
+  },
+  "leveling": {
+    "levelUp": "🎉 {{user}} a atteint le **Niveau {{level}}**!",
+    "rank": "Classement: #{{rank}} | Niveau {{level}} | XP: {{xp}}/{{needed}}"
+  },
+  "music": {
+    "notInVoice": "Vous devez être dans un salon vocal pour utiliser les commandes musicales.",
+    "noResults": "Aucun résultat pour `{{query}}`."
+  },
+  "tickets": {
+    "created": "Votre ticket a été créé: {{channel}}",
+    "alreadyOpen": "Vous avez déjà un ticket ouvert: {{channel}}",
+    "closed": "Ticket fermé."
+  }
+}

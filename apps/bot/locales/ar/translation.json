@@ -1,0 +1,39 @@
+{
+  "common": {
+    "success": "تم بنجاح!",
+    "error": "خطأ",
+    "warning": "تحذير",
+    "loading": "جاري التحميل...",
+    "noPermission": "ليس لديك صلاحية لاستخدام هذا الأمر.",
+    "guildOnly": "هذا الأمر يمكن استخدامه فقط في السيرفر.",
+    "cooldown": "يرجى الانتظار {{time}} ثانية قبل استخدام هذا الأمر مجدداً.",
+    "premiumRequired": "هذا الأمر يتطلب اشتراك Nexus Premium. قم بالترقية على nexusbot.gg/premium"
+  },
+  "moderation": {
+    "banned": "تم حظر {{user}}.",
+    "unbanned": "تم رفع الحظر عن {{user}}.",
+    "kicked": "تم طرد {{user}}.",
+    "warned": "تم تحذير {{user}}.",
+    "cannotBanOwner": "لا يمكنك حظر مالك السيرفر.",
+    "cannotBanSelf": "لا يمكنك حظر نفسك.",
+    "higherRole": "لا يمكنك إدارة شخص له رتبة مساوية أو أعلى منك."
+  },
+  "economy": {
+    "insufficient": "ليس لديك عملات كافية! تحتاج 🪙 {{needed}} ولكن لديك 🪙 {{have}}.",
+    "dailyClaimed": "تم استلام المكافأة اليومية! حصلت على 🪙 {{amount}}.",
+    "dailyCooldown": "عد بعد {{time}} للحصول على مكافأتك اليومية."
+  },
+  "leveling": {
+    "levelUp": "🎉 {{user}} ارتقى إلى **المستوى {{level}}**!",
+    "rank": "ترتيب السيرفر: #{{rank}} | المستوى {{level}} | XP: {{xp}}/{{needed}}"
+  },
+  "music": {
+    "notInVoice": "يجب أن تكون في قناة صوتية لاستخدام أوامر الموسيقى.",
+    "noResults": "لم يتم العثور على نتائج لـ `{{query}}`."
+  },
+  "tickets": {
+    "created": "تم إنشاء تذكرتك: {{channel}}",
+    "alreadyOpen": "لديك تذكرة مفتوحة بالفعل: {{channel}}",
+    "closed": "تم إغلاق التذكرة."
+  }
+}

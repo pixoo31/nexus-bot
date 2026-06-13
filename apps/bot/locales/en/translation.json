@@ -1,0 +1,49 @@
+{
+  "common": {
+    "success": "Success!",
+    "error": "Error",
+    "warning": "Warning",
+    "loading": "Loading...",
+    "noPermission": "You don't have permission to use this command.",
+    "guildOnly": "This command can only be used in a server.",
+    "cooldown": "Please wait {{time}}s before using this command again.",
+    "premiumRequired": "This command requires Nexus Premium. Upgrade at nexusbot.gg/premium"
+  },
+  "moderation": {
+    "banned": "{{user}} has been banned.",
+    "unbanned": "{{user}} has been unbanned.",
+    "kicked": "{{user}} has been kicked.",
+    "muted": "{{user}} has been muted.",
+    "warned": "{{user}} has been warned.",
+    "timedOut": "{{user}} has been timed out for {{duration}}.",
+    "cannotBanOwner": "You cannot ban the server owner.",
+    "cannotBanSelf": "You cannot ban yourself.",
+    "higherRole": "You cannot moderate someone with an equal or higher role.",
+    "caseCreated": "Case #{{number}} created."
+  },
+  "economy": {
+    "balance": "Your balance: 🪙 {{balance}} wallet | 🏦 {{bank}} bank",
+    "insufficient": "You don't have enough coins! You need 🪙 {{needed}} but have 🪙 {{have}}.",
+    "dailyClaimed": "Daily reward claimed! You got 🪙 {{amount}}.",
+    "dailyCooldown": "Come back in {{time}} for your daily reward.",
+    "robSuccess": "You robbed {{user}} and got 🪙 {{amount}}!",
+    "robFailed": "You were caught! You paid a fine of 🪙 {{fine}}."
+  },
+  "leveling": {
+    "levelUp": "🎉 {{user}} leveled up to **Level {{level}}**!",
+    "rank": "Server Rank: #{{rank}} | Level {{level}} | XP: {{xp}}/{{needed}}"
+  },
+  "music": {
+    "notInVoice": "You must be in a voice channel to use music commands.",
+    "notSameVoice": "You must be in the same voice channel as me.",
+    "noResults": "No results found for `{{query}}`.",
+    "added": "Added **{{title}}** to the queue.",
+    "nowPlaying": "Now playing: **{{title}}**"
+  },
+  "tickets": {
+    "created": "Your ticket has been created: {{channel}}",
+    "alreadyOpen": "You already have an open ticket: {{channel}}",
+    "closed": "Ticket closed.",
+    "claimed": "Ticket claimed by {{user}}."
+  }
+}

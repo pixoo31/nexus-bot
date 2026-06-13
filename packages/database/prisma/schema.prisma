@@ -1,0 +1,954 @@
+// Nexus Bot - Complete Prisma Schema
+// Generated for PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// CORE MODELS
+// ============================================================
+
+model Guild {
+  id        String   @id // Discord Guild ID
+  name      String
+  icon      String?
+  ownerId   String
+  premium   Boolean  @default(false)
+  premiumTier Int    @default(0)
+  premiumExpiry DateTime?
+  language  String   @default("en")
+  prefix    String   @default("!")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  config          GuildConfig?
+  moderationConfig ModerationConfig?
+  members         Member[]
+  cases           Case[]
+  warnings        Warning[]
+  mutes           Mute[]
+  tickets         Ticket[]
+  ticketPanels    TicketPanel[]
+  giveaways       Giveaway[]
+  economyItems    EconomyItem[]
+  levelRewards    LevelReward[]
+  reactionRoles   ReactionRole[]
+  autoRoles       AutoRole[]
+  welcomeConfig   WelcomeConfig?
+  logConfig       LogConfig?
+  stickyMessages  StickyMessage[]
+  polls           Poll[]
+  suggestions     Suggestion[]
+  backups         GuildBackup[]
+  inviteTracker   InviteTrack[]
+  automod         AutoModConfig?
+  verificationConfig VerificationConfig?
+
+  @@map("guilds")
+}
+
+model GuildConfig {
+  id      String  @id @default(cuid())
+  guildId String  @unique
+  guild   Guild   @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  // General
+  djRole        String?
+  muteRole      String?
+  jailRole      String?
+  jailChannel   String?
+  verifyRole    String?
+  verifyChannel String?
+
+  // Channels
+  suggestionChannel String?
+  starboardChannel  String?
+  starboardThreshold Int    @default(3)
+
+  // Features toggles
+  economyEnabled  Boolean @default(true)
+  levelingEnabled Boolean @default(true)
+  musicEnabled    Boolean @default(true)
+  gamesEnabled    Boolean @default(true)
+
+  updatedAt DateTime @updatedAt
+
+  @@map("guild_configs")
+}
+
+model User {
+  id            String   @id // Discord User ID
+  username      String
+  discriminator String   @default("0")
+  avatar        String?
+  banner        String?
+  email         String?  @unique
+  premium       Boolean  @default(false)
+  premiumTier   Int      @default(0)
+  premiumExpiry DateTime?
+  banned        Boolean  @default(false)
+  banReason     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  members       Member[]
+  sessions      Session[]
+  achievements  UserAchievement[]
+  battlePass    BattlePass?
+  subscription  Subscription?
+
+  @@map("users")
+}
+
+model Member {
+  id        String   @id @default(cuid())
+  userId    String
+  guildId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  // Leveling
+  xp        BigInt   @default(0)
+  level     Int      @default(0)
+  textXp    BigInt   @default(0)
+  voiceXp   BigInt   @default(0)
+  voiceTime BigInt   @default(0) // seconds
+
+  // Economy
+  balance   BigInt   @default(0)
+  bank      BigInt   @default(0)
+  bankLimit BigInt   @default(10000)
+  lastDaily DateTime?
+  lastWeekly DateTime?
+  lastMonthly DateTime?
+  lastWork  DateTime?
+  job       String?
+  businessId String?
+
+  // Stats
+  messageCount BigInt  @default(0)
+  commandCount BigInt  @default(0)
+  inviteCount  Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  inventory     InventoryItem[]
+  warnings      Warning[]       @relation("MemberWarnings")
+  givenWarnings Warning[]       @relation("ModeratorWarnings")
+  cases         Case[]          @relation("MemberCases")
+  moderatedCases Case[]         @relation("ModeratorCases")
+  mutes         Mute[]
+  tickets       Ticket[]        @relation("TicketOwner")
+  giveawayEntries GiveawayEntry[]
+  business      Business?       @relation("BusinessOwner")
+  gameStats     GameStats?
+
+  @@unique([userId, guildId])
+  @@map("members")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("sessions")
+}
+
+// ============================================================
+// MODERATION
+// ============================================================
+
+model ModerationConfig {
+  id      String @id @default(cuid())
+  guildId String @unique
+  guild   Guild  @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  // Anti-Spam
+  antiSpamEnabled    Boolean @default(false)
+  antiSpamThreshold  Int     @default(5)
+  antiSpamInterval   Int     @default(5000) // ms
+  antiSpamAction     String  @default("mute") // warn, mute, kick, ban
+
+  // Anti-Raid
+  antiRaidEnabled    Boolean @default(false)
+  antiRaidThreshold  Int     @default(10)
+  antiRaidInterval   Int     @default(10000)
+  antiRaidAction     String  @default("kick")
+
+  // Anti-Link
+  antiLinkEnabled    Boolean @default(false)
+  antiLinkWhitelist  String[] @default([])
+  antiLinkAction     String  @default("delete")
+
+  // Anti-Mention
+  antiMentionEnabled Boolean @default(false)
+  antiMentionThreshold Int   @default(5)
+  antiMentionAction  String  @default("mute")
+
+  // Anti-Invite
+  antiInviteEnabled  Boolean @default(false)
+  antiInviteAction   String  @default("delete")
+
+  // Moderation Log
+  modLogChannel    String?
+  dmOnPunishment   Boolean @default(true)
+
+  updatedAt DateTime @updatedAt
+
+  @@map("moderation_configs")
+}
+
+model AutoModConfig {
+  id      String @id @default(cuid())
+  guildId String @unique
+  guild   Guild  @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  enabled        Boolean  @default(false)
+  bannedWords    String[] @default([])
+  bannedPatterns String[] @default([])
+  exemptRoles    String[] @default([])
+  exemptChannels String[] @default([])
+  aiEnabled      Boolean  @default(false)
+  aiThreshold    Float    @default(0.8)
+
+  updatedAt DateTime @updatedAt
+
+  @@map("automod_configs")
+}
+
+model Case {
+  id          String     @id @default(cuid())
+  caseNumber  Int
+  guildId     String
+  guild       Guild      @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  memberId    String
+  member      Member     @relation("MemberCases", fields: [memberId], references: [id], onDelete: Cascade)
+  moderatorId String
+  moderator   Member     @relation("ModeratorCases", fields: [moderatorId], references: [id], onDelete: Cascade)
+  type        CaseType
+  reason      String?
+  duration    BigInt?    // ms
+  active      Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([guildId, caseNumber])
+  @@map("cases")
+}
+
+enum CaseType {
+  BAN
+  UNBAN
+  KICK
+  MUTE
+  UNMUTE
+  WARN
+  TIMEOUT
+  SOFTBAN
+  JAIL
+  UNJAIL
+  SLOWMODE
+  LOCK
+  UNLOCK
+}
+
+model Warning {
+  id          String   @id @default(cuid())
+  guildId     String
+  guild       Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  memberId    String
+  member      Member   @relation("MemberWarnings", fields: [memberId], references: [id], onDelete: Cascade)
+  moderatorId String
+  moderator   Member   @relation("ModeratorWarnings", fields: [moderatorId], references: [id], onDelete: Cascade)
+  reason      String
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@map("warnings")
+}
+
+model Mute {
+  id        String   @id @default(cuid())
+  guildId   String
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  reason    String?
+  expiresAt DateTime?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("mutes")
+}
+
+// ============================================================
+// WELCOME & LOGS
+// ============================================================
+
+model WelcomeConfig {
+  id            String  @id @default(cuid())
+  guildId       String  @unique
+  guild         Guild   @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  // Welcome
+  welcomeEnabled  Boolean @default(false)
+  welcomeChannel  String?
+  welcomeMessage  String?
+  welcomeEmbed    Json?
+  welcomeDmEnabled Boolean @default(false)
+  welcomeDmMessage String?
+
+  // Goodbye
+  goodbyeEnabled  Boolean @default(false)
+  goodbyeChannel  String?
+  goodbyeMessage  String?
+  goodbyeEmbed    Json?
+
+  updatedAt DateTime @updatedAt
+
+  @@map("welcome_configs")
+}
+
+model LogConfig {
+  id      String @id @default(cuid())
+  guildId String @unique
+  guild   Guild  @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  // Log Channels
+  modLogChannel     String?
+  serverLogChannel  String?
+  messageLogChannel String?
+  joinLogChannel    String?
+  leaveLogChannel   String?
+  voiceLogChannel   String?
+  auditLogChannel   String?
+
+  // Toggles
+  logBans       Boolean @default(true)
+  logKicks      Boolean @default(true)
+  logMutes      Boolean @default(true)
+  logWarns      Boolean @default(true)
+  logEdits      Boolean @default(true)
+  logDeletes    Boolean @default(true)
+  logJoins      Boolean @default(true)
+  logLeaves     Boolean @default(true)
+  logVoice      Boolean @default(true)
+  logRoles      Boolean @default(true)
+  logChannels   Boolean @default(true)
+  logNicknames  Boolean @default(true)
+
+  updatedAt DateTime @updatedAt
+
+  @@map("log_configs")
+}
+
+model InviteTrack {
+  id        String   @id @default(cuid())
+  guildId   String
+  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  userId    String
+  inviteCode String
+  uses      Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([guildId, userId, inviteCode])
+  @@map("invite_tracks")
+}
+
+model StickyMessage {
+  id        String   @id @default(cuid())
+  guildId   String
+  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  channelId String
+  messageId String?
+  content   String
+  embed     Json?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([guildId, channelId])
+  @@map("sticky_messages")
+}
+
+// ============================================================
+// ROLES
+// ============================================================
+
+model AutoRole {
+  id        String   @id @default(cuid())
+  guildId   String
+  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  roleId    String
+  type      String   @default("join") // join, bot, human
+  delay     Int      @default(0) // seconds
+  createdAt DateTime @default(now())
+
+  @@unique([guildId, roleId])
+  @@map("auto_roles")
+}
+
+model ReactionRole {
+  id          String   @id @default(cuid())
+  guildId     String
+  guild       Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  messageId   String
+  channelId   String
+  type        ReactionRoleType @default(REACTION)
+  exclusive   Boolean  @default(false)
+  temporary   Boolean  @default(false)
+  duration    Int?     // seconds for temporary roles
+  entries     ReactionRoleEntry[]
+  createdAt   DateTime @default(now())
+
+  @@map("reaction_roles")
+}
+
+enum ReactionRoleType {
+  REACTION
+  BUTTON
+  DROPDOWN
+  VERIFICATION
+}
+
+model ReactionRoleEntry {
+  id             String       @id @default(cuid())
+  reactionRoleId String
+  reactionRole   ReactionRole @relation(fields: [reactionRoleId], references: [id], onDelete: Cascade)
+  emoji          String
+  roleId         String
+  label          String?
+  description    String?
+  style          String?
+
+  @@map("reaction_role_entries")
+}
+
+model VerificationConfig {
+  id        String  @id @default(cuid())
+  guildId   String  @unique
+  guild     Guild   @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  enabled   Boolean @default(false)
+  type      String  @default("button") // button, captcha, question
+  channelId String?
+  roleId    String?
+  questions Json?
+  captcha   Boolean @default(false)
+
+  updatedAt DateTime @updatedAt
+
+  @@map("verification_configs")
+}
+
+// ============================================================
+// TICKETS
+// ============================================================
+
+model TicketPanel {
+  id          String   @id @default(cuid())
+  guildId     String
+  guild       Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  channelId   String
+  messageId   String?
+  title       String
+  description String?
+  color       String   @default("#5865F2")
+  categories  TicketCategory[]
+  createdAt   DateTime @default(now())
+
+  @@map("ticket_panels")
+}
+
+model TicketCategory {
+  id          String      @id @default(cuid())
+  panelId     String
+  panel       TicketPanel @relation(fields: [panelId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  emoji       String?
+  categoryId  String?     // Discord category channel
+  supportRoles String[]   @default([])
+  tickets     Ticket[]
+  createdAt   DateTime    @default(now())
+
+  @@map("ticket_categories")
+}
+
+model Ticket {
+  id          String          @id @default(cuid())
+  ticketNumber Int
+  guildId     String
+  guild       Guild           @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    TicketCategory? @relation(fields: [categoryId], references: [id])
+  channelId   String          @unique
+  ownerId     String
+  owner       Member          @relation("TicketOwner", fields: [ownerId], references: [id])
+  claimedById String?
+  status      TicketStatus    @default(OPEN)
+  subject     String?
+  transcript  String?         // URL or file path
+  closedAt    DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  messages    TicketMessage[]
+
+  @@unique([guildId, ticketNumber])
+  @@map("tickets")
+}
+
+enum TicketStatus {
+  OPEN
+  CLAIMED
+  CLOSED
+  ARCHIVED
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId  String
+  content   String
+  attachments String[] @default([])
+  createdAt DateTime @default(now())
+
+  @@map("ticket_messages")
+}
+
+// ============================================================
+// GIVEAWAYS
+// ============================================================
+
+model Giveaway {
+  id           String    @id @default(cuid())
+  guildId      String
+  guild        Guild     @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  channelId    String
+  messageId    String?
+  hostId       String
+  prize        String
+  winners      Int       @default(1)
+  description  String?
+  requirements Json?     // level, role, etc
+  bonusEntries Json?     // roles with bonus entries
+  endsAt       DateTime
+  endedAt      DateTime?
+  active       Boolean   @default(true)
+  winnerIds    String[]  @default([])
+  createdAt    DateTime  @default(now())
+
+  entries GiveawayEntry[]
+
+  @@map("giveaways")
+}
+
+model GiveawayEntry {
+  id          String   @id @default(cuid())
+  giveawayId  String
+  giveaway    Giveaway @relation(fields: [giveawayId], references: [id], onDelete: Cascade)
+  memberId    String
+  member      Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  entries     Int      @default(1) // bonus entries
+  createdAt   DateTime @default(now())
+
+  @@unique([giveawayId, memberId])
+  @@map("giveaway_entries")
+}
+
+// ============================================================
+// ECONOMY
+// ============================================================
+
+model EconomyItem {
+  id          String   @id @default(cuid())
+  guildId     String
+  guild       Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  emoji       String?
+  price       BigInt
+  stock       Int?     // null = unlimited
+  type        ItemType @default(CONSUMABLE)
+  data        Json?    // item-specific data
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  inventoryItems InventoryItem[]
+
+  @@map("economy_items")
+}
+
+enum ItemType {
+  CONSUMABLE
+  COLLECTIBLE
+  ROLE
+  BOOST
+  TOOL
+  HOUSE
+  CAR
+  BUSINESS_LICENSE
+}
+
+model InventoryItem {
+  id        String      @id @default(cuid())
+  memberId  String
+  member    Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  itemId    String
+  item      EconomyItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  quantity  Int         @default(1)
+  equipped  Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  @@unique([memberId, itemId])
+  @@map("inventory_items")
+}
+
+model Business {
+  id        String   @id @default(cuid())
+  guildId   String
+  ownerId   String   @unique
+  owner     Member   @relation("BusinessOwner", fields: [ownerId], references: [id])
+  name      String
+  type      String
+  level     Int      @default(1)
+  revenue   BigInt   @default(0)
+  employees Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("businesses")
+}
+
+// ============================================================
+// LEVELING
+// ============================================================
+
+model LevelReward {
+  id        String   @id @default(cuid())
+  guildId   String
+  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  level     Int
+  roleId    String
+  permanent Boolean  @default(true) // false = remove when exceeding level
+  createdAt DateTime @default(now())
+
+  @@unique([guildId, level, roleId])
+  @@map("level_rewards")
+}
+
+// ============================================================
+// GAMES
+// ============================================================
+
+model GameStats {
+  id        String   @id @default(cuid())
+  memberId  String   @unique
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  // General
+  gamesPlayed    Int @default(0)
+  gamesWon       Int @default(0)
+  gamesLost      Int @default(0)
+  totalEarnings  BigInt @default(0)
+  totalLosses    BigInt @default(0)
+
+  // Chess
+  chessRating    Int @default(1200)
+  chessWins      Int @default(0)
+  chessLosses    Int @default(0)
+  chessDraws     Int @default(0)
+
+  // Poker
+  pokerChips     BigInt @default(0)
+  pokerWins      Int @default(0)
+  biggestPot     BigInt @default(0)
+
+  // RPG
+  rpgClass       String?
+  rpgLevel       Int @default(1)
+  rpgXp          BigInt @default(0)
+  rpgHp          Int @default(100)
+  rpgMaxHp       Int @default(100)
+  rpgAtk         Int @default(10)
+  rpgDef         Int @default(5)
+  rpgGold        BigInt @default(0)
+  rpgInventory   Json?
+  rpgEquipment   Json?
+  rpgGuildId     String?
+
+  // Rankings
+  season         Int @default(1)
+  seasonPoints   Int @default(0)
+  globalRank     Int?
+
+  updatedAt DateTime @updatedAt
+
+  @@map("game_stats")
+}
+
+model GameMatch {
+  id        String    @id @default(cuid())
+  guildId   String
+  gameType  String
+  players   String[]
+  winnerIds String[]  @default([])
+  data      Json?
+  duration  Int?      // seconds
+  ranked    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  endedAt   DateTime?
+
+  @@map("game_matches")
+}
+
+model Tournament {
+  id        String             @id @default(cuid())
+  guildId   String
+  name      String
+  gameType  String
+  status    TournamentStatus   @default(PENDING)
+  maxPlayers Int               @default(8)
+  prizePool BigInt             @default(0)
+  startAt   DateTime?
+  endedAt   DateTime?
+  data      Json?
+  createdAt DateTime           @default(now())
+
+  participants TournamentParticipant[]
+
+  @@map("tournaments")
+}
+
+enum TournamentStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model TournamentParticipant {
+  id            String     @id @default(cuid())
+  tournamentId  String
+  tournament    Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  userId        String
+  placement     Int?
+  eliminated    Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+
+  @@unique([tournamentId, userId])
+  @@map("tournament_participants")
+}
+
+// ============================================================
+// ACHIEVEMENTS
+// ============================================================
+
+model Achievement {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String
+  icon        String
+  category    String
+  xpReward    Int      @default(0)
+  coinReward  BigInt   @default(0)
+  rarity      String   @default("common") // common, rare, epic, legendary
+  secret      Boolean  @default(false)
+  conditions  Json
+
+  userAchievements UserAchievement[]
+
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  progress      Int         @default(0)
+  completed     Boolean     @default(false)
+  completedAt   DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+  @@map("user_achievements")
+}
+
+model BattlePass {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  season    Int      @default(1)
+  tier      Int      @default(0)
+  xp        Int      @default(0)
+  premium   Boolean  @default(false)
+  missions  Json?    // daily/weekly/monthly progress
+  updatedAt DateTime @updatedAt
+
+  @@map("battle_passes")
+}
+
+// ============================================================
+// UTILITY
+// ============================================================
+
+model Poll {
+  id        String   @id @default(cuid())
+  guildId   String
+  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  channelId String
+  messageId String?
+  question  String
+  options   Json     // [{id, text, votes: [userId]}]
+  multiple  Boolean  @default(false)
+  anonymous Boolean  @default(false)
+  endsAt    DateTime?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("polls")
+}
+
+model Suggestion {
+  id        String           @id @default(cuid())
+  guildId   String
+  guild     Guild            @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  channelId String
+  messageId String?
+  authorId  String
+  content   String
+  status    SuggestionStatus @default(PENDING)
+  response  String?
+  upvotes   String[]         @default([])
+  downvotes String[]         @default([])
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@map("suggestions")
+}
+
+enum SuggestionStatus {
+  PENDING
+  APPROVED
+  DENIED
+  IMPLEMENTED
+}
+
+model Reminder {
+  id        String   @id @default(cuid())
+  userId    String
+  guildId   String?
+  channelId String?
+  content   String
+  remindAt  DateTime
+  sent      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("reminders")
+}
+
+model AfkStatus {
+  id        String   @id @default(cuid())
+  userId    String
+  guildId   String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, guildId])
+  @@map("afk_statuses")
+}
+
+// ============================================================
+// PREMIUM & SUBSCRIPTIONS
+// ============================================================
+
+model Subscription {
+  id                String             @id @default(cuid())
+  userId            String             @unique
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stripeCustomerId  String?            @unique
+  stripeSubId       String?            @unique
+  plan              SubscriptionPlan   @default(FREE)
+  status            SubscriptionStatus @default(INACTIVE)
+  currentPeriodEnd  DateTime?
+  cancelAtPeriodEnd Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@map("subscriptions")
+}
+
+enum SubscriptionPlan {
+  FREE
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  INACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+// ============================================================
+// BACKUP
+// ============================================================
+
+model GuildBackup {
+  id        String   @id @default(cuid())
+  guildId   String
+  guild     Guild    @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  name      String
+  size      Int      @default(0) // bytes
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@map("guild_backups")
+}
+
+// ============================================================
+// BOT ANALYTICS
+// ============================================================
+
+model CommandUsage {
+  id        String   @id @default(cuid())
+  guildId   String?
+  userId    String
+  command   String
+  success   Boolean  @default(true)
+  duration  Int?     // ms
+  createdAt DateTime @default(now())
+
+  @@map("command_usages")
+}
+
+model BotError {
+  id        String   @id @default(cuid())
+  guildId   String?
+  userId    String?
+  command   String?
+  error     String
+  stack     String?
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("bot_errors")
+}
